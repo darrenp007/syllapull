@@ -1,13 +1,307 @@
 ---
-import Counter from "../components/Counter.jsx";
+const planets = [
+  { id: "violet", label: "First anchor" },
+  { id: "blue", label: "Second anchor" },
+  { id: "amber", label: "Third anchor" },
+];
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>React test</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Syllapull</title>
   </head>
+
   <body>
-    <Counter client:load />
+    <div class="stars small" aria-hidden="true"></div>
+    <div class="stars bright" aria-hidden="true"></div>
+
+    <main>
+      <h1>Syllapull<span>.</span></h1>
+
+      <section class="word-bank" aria-label="Today's twelve words">
+        <p id="status" role="status">Loading today’s words…</p>
+        <button type="button" id="retry" hidden>Try again</button>
+        <ul id="words" hidden></ul>
+      </section>
+
+      <svg
+        class="paths"
+        viewBox="0 0 600 120"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path d="M230 2 Q175 38 100 115 M100 106 V115 L109 113" />
+          <path d="M300 2 V115 M295 108 L300 115 L305 108" />
+          <path d="M370 2 Q425 38 500 115 M491 113 L500 115 V106" />
+        </g>
+      </svg>
+
+      <section class="planets" aria-label="Your three anchor planets">
+        {
+          planets.map(({ id, label }) => (
+            <div class={`planet ${id}`}>
+              <label for={id}>{label}</label>
+              <input
+                id={id}
+                type="text"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+            </div>
+          ))
+        }
+      </section>
+    </main>
+
+    <script>
+      const words = document.querySelector<HTMLUListElement>("#words")!;
+      const status = document.querySelector<HTMLParagraphElement>("#status")!;
+      const retry = document.querySelector<HTMLButtonElement>("#retry")!;
+
+      const puzzleUrl =
+        import.meta.env.PUBLIC_PUZZLE_URL ??
+        (import.meta.env.DEV
+          ? "http://127.0.0.1:8000/api/puzzle"
+          : "/api/puzzle");
+
+      async function loadPuzzle() {
+        retry.hidden = true;
+        words.hidden = true;
+        status.hidden = false;
+        status.textContent = "Loading today’s words…";
+
+        try {
+          const response = await fetch(puzzleUrl, { cache: "no-store" });
+
+          if (response.status === 404) {
+            status.textContent = "There’s no puzzle scheduled for today.";
+            return;
+          }
+
+          if (!response.ok) throw new Error();
+
+          const puzzle = await response.json();
+
+          if (
+            !Array.isArray(puzzle.words) ||
+            puzzle.words.length !== 12 ||
+            !puzzle.words.every(
+              (word: unknown) => typeof word === "string" && word.trim().length > 0
+            )
+          ) {
+            throw new Error();
+          }
+
+          const tiles = puzzle.words.map((word: string) => {
+            const tile = document.createElement("li");
+            tile.textContent = word;
+            return tile;
+          });
+
+          words.replaceChildren(...tiles);
+          words.hidden = false;
+          status.hidden = true;
+        } catch {
+          status.textContent = "Couldn’t load today’s words.";
+          retry.hidden = false;
+        }
+      }
+
+      retry.addEventListener("click", loadPuzzle);
+      void loadPuzzle();
+    </script>
   </body>
 </html>
+
+<style is:global>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html {
+    min-height: 100%;
+    background: #050813;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    font-family: Inter, system-ui, sans-serif;
+    color: #f3efff;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(91, 51, 145, .22), transparent 60%),
+      radial-gradient(ellipse at 15% 85%, rgba(24, 77, 112, .18), transparent 55%),
+      #050813;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .stars.small {
+    opacity: .55;
+    background-image:
+      radial-gradient(1px 1px at 23px 37px, white 90%, transparent),
+      radial-gradient(1px 1px at 119px 163px, #c7d5ff 90%, transparent),
+      radial-gradient(1px 1px at 191px 83px, white 90%, transparent),
+      radial-gradient(1px 1px at 67px 229px, #d8c9ff 90%, transparent);
+    background-size: 257px 281px;
+  }
+
+  .stars.bright {
+    opacity: .7;
+    background-image:
+      radial-gradient(2px 2px at 151px 109px, #eef1ff 20%, #cfd aff00 100%),
+      radial-gradient(1.5px 1.5px at 337px 293px, white 30%, transparent);
+    background-image:
+      radial-gradient(2px 2px at 151px 109px, #eef1ff 20%, #cfd aff00),
+      radial-gradient(1.5px 1.5px at 337px 293px, white 30%, transparent);
+    background-image:
+      radial-gradient(2px 2px at 151px 109px, #eef1ff 20%, rgba(207, 218, 255, .3) 55%, transparent),
+      radial-gradient(1.5px 1.5px at 337px 293px, white 30%, transparent);
+    background-size: 463px 419px;
+  }
+
+  main {
+    position: relative;
+    width: min(100%, 960px);
+    margin: 0 auto;
+    padding: clamp(28px, 6vh, 64px) 16px 48px;
+  }
+
+  h1 {
+    margin: 0 0 clamp(24px, 5vh, 48px);
+    text-align: center;
+    font-size: clamp(36px, 6vw, 60px);
+    font-weight: 650;
+    letter-spacing: -.065em;
+  }
+
+  h1 span { color: #b59aff; }
+
+  .word-bank {
+    width: min(100%, 560px);
+    margin: 0 auto;
+    padding: clamp(12px, 3vw, 24px);
+    border: 1px solid #bba5ff38;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #201b32ee, #0d1322ee);
+    text-align: center;
+  }
+
+  #words {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  #words li {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    padding: 6px 3px;
+    border-radius: 8px;
+    background: #ffffff08;
+    font-size: clamp(13px, 1.8vw, 16px);
+    overflow-wrap: anywhere;
+  }
+
+  #status { color: #d7cee9; }
+
+  #retry {
+    padding: 8px 16px;
+    border: 1px solid #c7b7e9;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .paths {
+    display: block;
+    width: 100%;
+    height: clamp(70px, 14vh, 150px);
+    color: #ae9dd975;
+  }
+
+  .paths path { vector-effect: non-scaling-stroke; }
+
+  .planets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-items: center;
+  }
+
+  .planet {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    width: min(93%, 195px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--surface);
+    background:
+      radial-gradient(ellipse at 50% 58%, #080b1b75, transparent 56%),
+      radial-gradient(circle at 27% 23%,
+        var(--light), var(--surface) 35%, var(--shade) 72%, #090b16);
+    box-shadow: inset -8px -8px 20px #05071180, 0 0 36px var(--glow);
+  }
+
+  .violet {
+    --light: #dac5ff; --surface: #7b64a7;
+    --shade: #322448; --glow: #9d74ff28;
+  }
+
+  .blue {
+    --light: #c0edf3; --surface: #538294;
+    --shade: #183445; --glow: #75d7f226;
+  }
+
+  .amber {
+    --light: #ffe1bb; --surface: #ac7659;
+    --shade: #4e2b2b; --glow: #ffb07926;
+  }
+
+  .planet label {
+    color: white;
+    text-shadow: 0 1px 4px #111;
+    font-size: clamp(11px, 1.6vw, 15px);
+  }
+
+  .planet input {
+    width: 72%;
+    min-width: 0;
+    padding: 3px;
+    border: 0;
+    border-bottom: 1px solid #ffffffa6;
+    border-radius: 0;
+    background: #080b181f;
+    color: white;
+    font: inherit;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  :is(input, button):focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 520px) {
+    main { padding-inline: 10px; }
+    #words { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .planet { gap: 2px; }
+  }
+</style>
