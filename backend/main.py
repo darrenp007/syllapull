@@ -16,7 +16,7 @@ because they have different origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:4321", "http://127.0.0.1:4321"],
-    allow_methods=["GET"],
+    allow_methods=["GET","POST"],
 )
 
 
@@ -29,3 +29,7 @@ def get_daily_puzzle():
         raise HTTPException(status_code=404, detail="No puzzle scheduled for today.")
 
     return {"puzzleId": today, "words": words}
+
+@app.post("/api/guess")
+def guess(guess1,guess2,guess3):
+    pass
