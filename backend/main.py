@@ -2,9 +2,13 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException
 
-from fastapi.middleware.cors import CORSMiddleware
+#lets browser call python from astro
+from fastapi.middleware.cors import CORSMiddleware 
 
 from backend.puzzles import puzzles
+
+#lets me describe a guess and set rules
+from pydantic import BaseModel, Field #
 
 app = FastAPI()
 
@@ -28,8 +32,17 @@ def get_daily_puzzle():
     if words is None:
         raise HTTPException(status_code=404, detail="No puzzle scheduled for today.")
 
-    return {"puzzleId": today, "words": words}
+    return {"puzzleID": today, "words": words}
+
+#describes what incoming guess must contain
+class GuessRequest(BaseModel):
+    puzzleID: str
+
+    #exactly 3 words
+    anchors: list[str] = Field(min_length=3, max_length=3)
 
 @app.post("/api/guess")
-def guess(guess1,guess2,guess3):
-    pass
+def guess(guess_data: GuessRequest):
+    return guess_data
+
+#.\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
