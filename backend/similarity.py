@@ -1,10 +1,14 @@
-#refer to docs\scoring_algorithm.png
+#refer to docs\scoring_algorithm.png\
 from backend.embeddings import get_embeddings
+from backend.puzzles import puzzles
 import math
+from datetime import date
 
-guesses=['camera','flowers','ocean']
-anchors=['shutter', 'daisy', 'tide', 'tripod', 'coral', 'marigold', 'aperture', 'seawater', 'exposure', 'tulip', 'poppy', 'kelp']
-word_embeddings=get_embeddings(guesses+anchors)
+today=str(date.today())
+
+guesses=['car','flowers','ocean']
+puzzle_words=puzzles[today]
+word_embeddings=get_embeddings(guesses+puzzle_words)
 guess_embeddings=word_embeddings[0:3]
 anchor_embeddings=word_embeddings[3:]
 """
@@ -33,6 +37,8 @@ guess1_scores=[]
 guess2_scores=[]
 guess3_scores=[]
 
+
+
 #each answer gets stored in its own guesses list
 for i in range(3):
   for x in range(12):
@@ -43,9 +49,20 @@ for i in range(3):
     if i==2:
       guess3_scores.append(cossim(guess_embeddings[i],anchor_embeddings[x]))
 
-for i in range(12):
-  pass
+guess1_bank={}
+guess2_bank={}
+guess3_bank={}
 
-print(guess1_scores)
-print(guess2_scores)
-print(guess3_scores)
+for i in range(12):
+  largest=max(guess1_scores[i],guess2_scores[i],guess3_scores[i])
+  if largest==guess1_scores[i]:
+    guess1_bank[puzzle_words[i]]=largest
+
+  elif largest==guess2_scores[i]:
+    guess2_bank[puzzle_words[i]]=largest
+  else:
+    guess3_bank[puzzle_words[i]]=largest
+
+print(guess1_bank)
+print(guess2_bank)
+print(guess3_bank)
