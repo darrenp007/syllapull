@@ -1,14 +1,15 @@
 from datetime import datetime, timezone
-
 from fastapi import FastAPI, HTTPException
 
 #lets browser call python from astro
 from fastapi.middleware.cors import CORSMiddleware 
-
 from backend.puzzles import puzzles
 
 #lets me describe a guess and set rules
 from pydantic import BaseModel, Field #
+
+from backend.validation import validate
+from backend.similarity import calculate_scores
 
 app = FastAPI()
 
@@ -43,6 +44,19 @@ class GuessRequest(BaseModel):
 
 @app.post("/api/guess")
 def guess(guess_data: GuessRequest):
-    return guess_data
+    guesses=guess_data.anchors
+    puzzle_id=guess_data.puzzleID
+
+    daily_puzzle=get_daily_puzzle()
+
+    #validate and clean guesses
+    guesses=validate(guesses,daily_puzzle)
+
+    #calculate similarity scores
+    results=calculate_scores(guesses,daily_puzzle)
+
+    return results
+
+    
 
 #.\backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
