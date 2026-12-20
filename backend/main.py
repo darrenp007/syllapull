@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field #
 
 from backend.validation import validate
 from backend.similarity import calculate_scores
+from backend.gamecheck import count_landed, check_win
 
 app = FastAPI()
 
@@ -49,13 +50,28 @@ def guess(guess_data: GuessRequest):
 
     daily_puzzle=get_daily_puzzle()
 
+    #checks for expired puzzle
+    if puzzle_id != daily_puzzle["puzzleID"]:
+        raise HTTPException(
+            status_code=409,
+            detail="Puzzle expired. Refresh the page."
+        )
+
     #validate and clean guesses
     guesses=validate(guesses,daily_puzzle)
 
     #calculate similarity scores
-    results=calculate_scores(guesses,daily_puzzle)
+    results=calculate_scores(guesses,daily_puzzle["words"])
 
-    return results
+    counts=count_landed(results)
+
+    did_win=check_win(counts)
+
+    return {
+        "results":results,
+        "counts":counts,
+        "did_win":did_win
+    }
 
     
 

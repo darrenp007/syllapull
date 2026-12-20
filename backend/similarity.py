@@ -24,6 +24,10 @@ def cossim(guess,anchor):
 
   return(dotprod/(length1*length2))
 
+def calculate_pull(score):
+    pull = (score - 0.30) / 0.25
+    return max(0.0, min(1.0, pull))
+
 def calculate_scores(guesses,puzzle_words):
   word_embeddings=get_embeddings(guesses+puzzle_words)
   guess_embeddings=word_embeddings[0:3]
@@ -50,14 +54,16 @@ def calculate_scores(guesses,puzzle_words):
   for i in range(12):
     largest=max(guess1_scores[i],guess2_scores[i],guess3_scores[i])
     if largest==guess1_scores[i]:
-      guess1_bank[puzzle_words[i]]=largest
+      guess1_bank[puzzle_words[i]]=calculate_pull(largest)
 
     elif largest==guess2_scores[i]:
-      guess2_bank[puzzle_words[i]]=largest
+      guess2_bank[puzzle_words[i]]=calculate_pull(largest)
+
     else:
-      guess3_bank[puzzle_words[i]]=largest
+      guess3_bank[puzzle_words[i]]=calculate_pull(largest)
 
   return [guess1_bank,guess2_bank,guess3_bank]
+
 
 
 
