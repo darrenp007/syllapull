@@ -12,6 +12,9 @@ from backend.validation import validate
 from backend.similarity import calculate_scores
 from backend.gamecheck import count_landed, check_win
 
+import uuid
+player_id = str(uuid.uuid4())
+
 app = FastAPI()
 
 
